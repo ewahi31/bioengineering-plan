@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UCLA Bioengineering — Interactive 4-Year Plan</title>
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b22; --panel2:#1c2230; --line:#2a3242;
+    --text:#e6edf3; --muted:#8b97a7; --accent:#58a6ff;
+    --prep:#3b82f6; --core:#10b981; --capstone:#a855f7; --techbreadth:#f59e0b;
+    --minor:#ec4899; --elective:#06b6d4; --ge:#64748b; --fun:#eab308; --special:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
+  header{padding:18px 24px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(14,17,23,.92);backdrop-filter:blur(6px);z-index:50;}
+  h1{margin:0;font-size:20px;font-weight:700}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  .chip{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:5px 11px;border-radius:999px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;user-select:none;transition:.15s}
+  .chip:hover{border-color:var(--accent)}
+  .chip.off{opacity:.35}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer}
+  .btn:hover{border-color:var(--accent)}
+  .hint{color:var(--muted);font-size:12px;margin-left:auto}
+  /* Board */
+  #wrap{position:relative;overflow:auto;padding:18px 24px 40px}
+  #board{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:168px;gap:26px;min-width:max-content}
+  svg#wires{position:absolute;top:0;left:0;pointer-events:none;overflow:visible;z-index:1}
+  .col{display:flex;flex-direction:column;gap:12px;position:relative;z-index:2}
+  .colhead{position:sticky;top:0;text-align:center;padding:6px 4px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+  .colhead .yr{font-size:11px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+  .colhead .term{font-size:14px;font-weight:600}
+  .colhead .u{font-size:11px;color:var(--muted);margin-top:2px}
+  .node{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--ge);border-radius:9px;padding:8px 9px;cursor:pointer;transition:.15s;position:relative}
+  .node:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  .node .code{font-size:12.5px;font-weight:700}
+  .node .ttl{font-size:10.5px;color:var(--muted);line-height:1.25;margin-top:2px}
+  .node .un{position:absolute;top:7px;right:8px;font-size:10px;color:var(--muted)}
+  .node.dim{opacity:.18}
+  .node.sel{outline:2px solid var(--accent);outline-offset:1px}
+  .node.anc{outline:2px solid var(--special);outline-offset:1px}
+  .node.desc{outline:2px solid var(--core);outline-offset:1px}
+  /* tooltip */
+  #tip{position:fixed;z-index:99;background:#0b0f16;border:1px solid var(--line);border-radius:8px;padding:9px 11px;max-width:260px;font-size:12px;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  #tip b{color:var(--accent)}
+  #tip .row{color:var(--muted);margin-top:4px}
+  /* table */
+  .tablewrap{padding:8px 24px 60px}
+  .tabtools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  input#search{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:7px 11px;border-radius:8px;font-size:13px;width:240px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;cursor:pointer;position:sticky;top:0;background:var(--bg);user-select:none}
+  th:hover{color:var(--text)}
+  tr:hover td{background:var(--panel)}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;color:#0b0f16;font-weight:700}
+  .legend-note{color:var(--muted);font-size:12px;padding:0 24px 30px;max-width:900px;line-height:1.5}
+  h2{padding:0 24px;font-size:15px;margin:26px 0 6px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐻 UCLA Bioengineering — Interactive 4-Year Plan</h1>
+  <div class="sub">Click any course to light up its <span style="color:var(--special)">prerequisite chain</span> (what comes before) and <span style="color:var(--core)">what it unlocks</span> (what comes after). Arrows show progression across quarters.</div>
+  <div class="controls" id="filters"></div>
+  <div class="controls">
+    <button class="btn" id="reset">Reset highlight</button>
+    <button class="btn" id="toggleWires">Hide arrows</button>
+    <span class="hint">Scroll horizontally to move through the quarters →</span>
+  </div>
+</header>
+
+<div id="wrap">
+  <svg id="wires"></svg>
+  <div id="board"></div>
+</div>
+
+<h2>📋 Course table (search, filter, sort)</h2>
+<div class="tablewrap">
+  <div class="tabtools">
+    <input id="search" placeholder="Search course or title…">
+    <span class="hint" id="count"></span>
+  </div>
+  <table id="tbl">
+    <thead><tr>
+      <th data-k="code">Course</th><th data-k="title">Title</th><th data-k="units">Units</th>
+      <th data-k="termOrder">Quarter</th><th data-k="cat">Category</th><th data-k="prereqText">Prerequisites</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="legend-note">
+  ⚠️ Prerequisite arrows reflect UCLA's typical chains and are simplified for planning — confirm exact requisites with the Samueli OASA counselor and the official course catalog before enrolling. MAE technical-breadth courses also carry their own MAE prerequisites not shown here.
+</div>
+
+<div id="tip"></div>
+
+<script>
+const CAT = {
+  special:{label:"CEED / required",color:getCss('--special')},
+  prep:{label:"Major prep (math/sci)",color:getCss('--prep')},
+  core:{label:"BE core",color:getCss('--core')},
+  capstone:{label:"Capstone",color:getCss('--capstone')},
+  techbreadth:{label:"MechE tech breadth",color:getCss('--techbreadth')},
+  minor:{label:"Entrepreneurship minor",color:getCss('--minor')},
+  elective:{label:"BE/EE elective",color:getCss('--elective')},
+  ge:{label:"GE elective",color:getCss('--ge')},
+  fun:{label:"Famous / fun",color:getCss('--fun')},
+};
+function getCss(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+
+const TERMS = ["Y1 Fall","Y1 Winter","Y1 Spring","Y2 Fall","Y2 Winter","Y2 Spring",
+               "Y3 Fall","Y3 Winter","Y3 Spring","Y4 Fall","Y4 Winter","Y4 Spring"];
+const YEARLBL = ["Freshman","Freshman","Freshman","Sophomore","Sophomore","Sophomore",
+                 "Junior","Junior","Junior","Senior","Senior","Senior"];
+
+// id, code, title, units, term(0-11), cat, prereqs[]
+const C = [
+  // Y1 Fall
+  ["engr87","ENGR 87","CEED Freshman Seminar",2,0,"special",[]],
+  ["be10","BE 10","Intro to Bioengineering",2,0,"core",[]],
+  ["chem20a","CHEM 20A","Chemical Structure",4,0,"prep",[]],
+  ["math31a","MATH 31A","Differential & Integral Calculus",4,0,"prep",[]],
+  ["engr1co","ENGR 1CO","Engineering Design: Coffee ☕",2,0,"fun",[]],
+  // Y1 Winter
+  ["chem20b","CHEM 20B","Chemical Energetics & Change",4,1,"prep",["chem20a"]],
+  ["chem20l","CHEM 20L","General Chemistry Lab",3,1,"prep",["chem20a"]],
+  ["math31b","MATH 31B","Integration & Infinite Series",4,1,"prep",["math31a"]],
+  ["phys1a","PHYSICS 1A","Mechanics",5,1,"prep",["math31a"]],
+  // Y1 Spring
+  ["chem30a","CHEM 30A","Organic Chemistry I",4,2,"prep",["chem20b"]],
+  ["math32a","MATH 32A","Calculus of Several Variables",4,2,"prep",["math31b"]],
+  ["phys1b","PHYSICS 1B","Oscillations, Waves, E&M",5,2,"prep",["phys1a","math31b"]],
+  ["phys4al","PHYSICS 4AL","Mechanics Laboratory",2,2,"prep",["phys1a"]],
+  // Y2 Fall
+  ["be100","BE 100","Bioengineering Fundamentals",4,3,"core",["be10","chem20b","math32a","phys1a"]],
+  ["chem30b","CHEM 30B","Organic Chemistry II",4,3,"prep",["chem30a"]],
+  ["math32b","MATH 32B","Calculus of Several Variables",4,3,"prep",["math32a"]],
+  ["phys1c","PHYSICS 1C","Electrodynamics, Optics, Relativity",5,3,"prep",["phys1b"]],
+  // Y2 Winter
+  ["chem30al","CHEM 30AL","General Chemistry Lab II",4,4,"prep",["chem30a"]],
+  ["ls7a","LIFE SCI 7A","Cell & Molecular Biology",5,4,"prep",[]],
+  ["math33a","MATH 33A","Linear Algebra & Applications",4,4,"prep",["math32a"]],
+  ["ge1","HSSEAS GE","Humanities / Social GE",5,4,"ge",[]],
+  // Y2 Spring
+  ["be167l","BE 167L","Bioengineering Laboratory",4,5,"core",["be100"]],
+  ["cs31","CS 31","Intro to Computer Science I",4,5,"prep",["math31a"]],
+  ["ls7c","LIFE SCI 7C","Physiology & Human Biology",5,5,"prep",["ls7a"]],
+  ["math33b","MATH 33B","Differential Equations",4,5,"prep",["math32b"]],
+  // Y3 Fall
+  ["be120","BE 120","Biomedical Transducers (sensors)",4,6,"core",["be100","phys1c","math33b"]],
+  ["mgmt159","MGMT 159","Foundations of Business & Entrepreneurship",4,6,"minor",[]],
+  ["mae156a","MAE 156A","MAE Design (mechatronics)",4,6,"techbreadth",[]],
+  ["geent","HSSEAS GE","Entertainment-industry GE 🎬",5,6,"fun",[]],
+  // Y3 Winter
+  ["be122","BE 122","Intro to Medical Imaging",4,7,"core",["be100","math33b"]],
+  ["bec175","BE C175","Machine Learning in Bioengineering",4,7,"core",["math33a","cs31"]],
+  ["maec187l","MAE C187L","Nano & Micro Manufacturing (MEMS)",4,7,"techbreadth",[]],
+  ["mgmte1","MGMT elec 1","Anderson entrepreneurship elective",4,7,"minor",["mgmt159"]],
+  // Y3 Spring
+  ["be110","BE 110","Biotransport & Bioreaction",4,8,"core",["be100","math33b"]],
+  ["be176","BE 176","Principles of Biocompatibility",4,8,"core",["chem30b","ls7a"]],
+  ["mae162a","MAE 162A","Mechanisms & Dynamics of Machinery",4,8,"techbreadth",[]],
+  ["ee102","EE 102","Systems & Signals (wearables DSP)",4,8,"elective",["math33a","math33b"]],
+  // Y4 Fall
+  ["be177a","BE 177A","Capstone Design I",4,9,"capstone",["be120","be122","be110","be176"]],
+  ["engr181ew","ENGR 181EW","Engineering & Society (Ethics+Writing)",4,9,"core",[]],
+  ["mgmte2","MGMT elec 2","Anderson entrepreneurship elective",4,9,"minor",["mgmt159"]],
+  ["bec131","BE C131","Biomedical Signal Processing",4,9,"elective",["be120"]],
+  // Y4 Winter
+  ["be177b","BE 177B","Capstone Design II",4,10,"capstone",["be177a"]],
+  ["be180","BE 180","System Integration in Bio/Eng/Med",4,10,"core",["be100"]],
+  ["mgmte3","MGMT elec 3","Approved minor elective",4,10,"minor",["mgmt159"]],
+  ["bem153","BE M153","Neuroengineering",4,10,"elective",["be100"]],
+  // Y4 Spring
+  ["mgmt169","MGMT 169","Entrepreneurship Capstone (internship)",4,11,"minor",["mgmt159"]],
+  ["bec147","BE C147","Biomaterials",4,11,"elective",["be176"]],
+  ["becm145","BE CM145","Bioinstrumentation",4,11,"elective",["be120"]],
+  ["be199","BE 199","Undergraduate Research",4,11,"elective",[]],
+];
+
+const nodes = C.map(a=>({id:a[0],code:a[1],title:a[2],units:a[3],term:a[4],cat:a[5],prereqs:a[6]}));
+const byId = Object.fromEntries(nodes.map(n=>[n.id,n]));
+nodes.forEach(n=>{n.children=[];n.termOrder=n.term;n.prereqText=n.prereqs.map(p=>byId[p]?byId[p].code:p).join(", ")||"—";});
+nodes.forEach(n=>n.prereqs.forEach(p=>{if(byId[p])byId[p].children.push(n.id);}));
+
+const active = new Set(Object.keys(CAT));
+let selected=null, showWires=true;
+
+/* ---------- build filter chips ---------- */
+const filtersEl=document.getElementById("filters");
+Object.entries(CAT).forEach(([k,v])=>{
+  const c=document.createElement("div");c.className="chip";c.dataset.cat=k;
+  c.innerHTML=`<span class="dot" style="background:${v.color}"></span>${v.label}`;
+  c.onclick=()=>{c.classList.toggle("off");active.has(k)?active.delete(k):active.add(k);render();};
+  filtersEl.appendChild(c);
+});
+
+/* ---------- build board ---------- */
+const board=document.getElementById("board");
+function render(){
+  board.innerHTML="";
+  for(let t=0;t<12;t++){
+    const col=document.createElement("div");col.className="col";
+    const head=document.createElement("div");head.className="colhead";
+    const list=nodes.filter(n=>n.term===t && active.has(n.cat));
+    const u=list.reduce((s,n)=>s+n.units,0);
+    head.innerHTML=`<div class="yr">${YEARLBL[t]}</div><div class="term">${TERMS[t].split(" ")[1]}</div><div class="u">${u} units</div>`;
+    col.appendChild(head);
+    list.forEach(n=>{
+      const el=document.createElement("div");el.className="node";el.id="n-"+n.id;
+      el.style.borderLeftColor=CAT[n.cat].color;
+      el.innerHTML=`<span class="un">${n.units}u</span><div class="code">${n.code}</div><div class="ttl">${n.title}</div>`;
+      el.onclick=(e)=>{e.stopPropagation();select(n.id);};
+      el.onmouseenter=(e)=>showTip(e,n);el.onmousemove=moveTip;el.onmouseleave=hideTip;
+      col.appendChild(el);
+    });
+    board.appendChild(col);
+  }
+  applyHighlight();
+  requestAnimationFrame(drawWires);
+}
+
+/* ---------- selection / highlight ---------- */
+function ancestors(id,acc=new Set()){byId[id].prereqs.forEach(p=>{if(byId[p]&&!acc.has(p)){acc.add(p);ancestors(p,acc);}});return acc;}
+function descendants(id,acc=new Set()){byId[id].children.forEach(c=>{if(!acc.has(c)){acc.add(c);descendants(c,acc);}});return acc;}
+function select(id){selected=(selected===id)?null:id;applyHighlight();drawWires();}
+function applyHighlight(){
+  const anc=selected?ancestors(selected):new Set();
+  const desc=selected?descendants(selected):new Set();
+  nodes.forEach(n=>{
+    const el=document.getElementById("n-"+n.id);if(!el)return;
+    el.className="node";el.style.borderLeftColor=CAT[n.cat].color;
+    if(!selected)return;
+    if(n.id===selected)el.classList.add("sel");
+    else if(anc.has(n.id))el.classList.add("anc");
+    else if(desc.has(n.id))el.classList.add("desc");
+    else el.classList.add("dim");
+  });
+}
+document.getElementById("reset").onclick=()=>{selected=null;applyHighlight();drawWires();};
+document.getElementById("wrap").onclick=()=>{if(selected){selected=null;applyHighlight();drawWires();}};
+document.getElementById("toggleWires").onclick=(e)=>{showWires=!showWires;e.target.textContent=showWires?"Hide arrows":"Show arrows";drawWires();};
+
+/* ---------- draw SVG connectors ---------- */
+const svg=document.getElementById("wires");
+function drawWires(){
+  const wrap=document.getElementById("wrap");
+  const W=board.scrollWidth,H=board.scrollHeight;
+  svg.setAttribute("width",W);svg.setAttribute("height",H);
+  svg.style.width=W+"px";svg.style.height=H+"px";
+  const anc=selected?ancestors(selected):null;
+  const desc=selected?descendants(selected):null;
+  let defs=`<defs>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#3a4456"/></marker>
+    <marker id="ahA" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="${getCss('--special')}"/></marker>
+    <marker id="ahD" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="${getCss('--core')}"/></marker>
+  </defs>`;
+  let paths="";
+  if(showWires){
+    const bRect=board.getBoundingClientRect();
+    nodes.forEach(n=>{
+      if(!active.has(n.cat))return;
+      const tgt=document.getElementById("n-"+n.id);if(!tgt)return;
+      n.prereqs.forEach(p=>{
+        const src=document.getElementById("n-"+p);if(!src||!byId[p]||!active.has(byId[p].cat))return;
+        const s=src.getBoundingClientRect(),tg=tgt.getBoundingClientRect();
+        const x1=s.right-bRect.left, y1=s.top-bRect.top+s.height/2;
+        const x2=tg.left-bRect.left, y2=tg.top-bRect.top+tg.height/2;
+        const dx=Math.max(40,(x2-x1)*0.45);
+        let stroke="#2c3444",w=1.4,mk="ah",op=.5;
+        if(selected){
+          const onAnc = (n.id===selected||anc.has(n.id)) && (p===selected||anc.has(p));
+          const onDesc = (n.id===selected||desc.has(n.id)) && (p===selected||desc.has(p));
+          if(onAnc){stroke=getCss('--special');w=2.4;mk="ahA";op=1;}
+          else if(onDesc){stroke=getCss('--core');w=2.4;mk="ahD";op=1;}
+          else{op=.08;}
+        }
+        paths+=`<path d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}" fill="none" stroke="${stroke}" stroke-width="${w}" opacity="${op}" marker-end="url(#${mk})"/>`;
+      });
+    });
+  }
+  svg.innerHTML=defs+paths;
+}
+window.addEventListener("resize",()=>requestAnimationFrame(drawWires));
+document.getElementById("wrap").addEventListener("scroll",()=>{},{passive:true});
+
+/* ---------- tooltip ---------- */
+const tip=document.getElementById("tip");
+function showTip(e,n){
+  const unlocks=n.children.map(c=>byId[c].code).join(", ")||"—";
+  tip.innerHTML=`<b>${n.code}</b> — ${n.title}<div class="row">${n.units} units · ${CAT[n.cat].label}</div>
+    <div class="row">Needs: ${n.prereqText}</div><div class="row">Unlocks: ${unlocks}</div>`;
+  tip.style.opacity=1;moveTip(e);
+}
+function moveTip(e){let x=e.clientX+14,y=e.clientY+14;if(x>innerWidth-280)x=e.clientX-274;tip.style.left=x+"px";tip.style.top=y+"px";}
+function hideTip(){tip.style.opacity=0;}
+
+/* ---------- table ---------- */
+const tbody=document.querySelector("#tbl tbody");
+let sortK="termOrder",sortDir=1;
+function renderTable(){
+  const q=document.getElementById("search").value.toLowerCase();
+  let rows=nodes.filter(n=>active.has(n.cat) && (n.code.toLowerCase().includes(q)||n.title.toLowerCase().includes(q)));
+  rows.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(typeof x==="string"){x=x.toLowerCase();y=y.toLowerCase();}return x<y?-sortDir:x>y?sortDir:0;});
+  tbody.innerHTML=rows.map(n=>`<tr>
+    <td style="font-weight:700">${n.code}</td><td>${n.title}</td><td>${n.units}</td>
+    <td>${TERMS[n.term]}</td>
+    <td><span class="pill" style="background:${CAT[n.cat].color}">${CAT[n.cat].label}</span></td>
+    <td style="color:var(--muted)">${n.prereqText}</td></tr>`).join("");
+  document.getElementById("count").textContent=rows.length+" courses · "+rows.reduce((s,n)=>s+n.units,0)+" units shown";
+}
+document.querySelectorAll("#tbl th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortK===k)sortDir*=-1;else{sortK=k;sortDir=1;}renderTable();});
+document.getElementById("search").oninput=renderTable;
+
+/* ---------- init ---------- */
+render();renderTable();
+setTimeout(drawWires,120);
+</script>
+</body>
+</html>
