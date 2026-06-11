@@ -1,222 +1,347 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UCLA Bioengineering — Interactive 4-Year Plan</title>
+<title>UCLA Bioengineering — Interactive 4-Year Map</title>
 <style>
   :root{
-    --bg:#0e1117; --panel:#161b22; --panel2:#1c2230; --line:#2a3242;
-    --text:#e6edf3; --muted:#8b97a7; --accent:#58a6ff;
+    --bg:#0c1018; --panel:#141a24; --panel2:#1a2230; --line:#2a3344;
+    --text:#e9eff7; --muted:#8d99ab; --accent:#4da3ff; --gold:#ffd100;
     --prep:#3b82f6; --core:#10b981; --capstone:#a855f7; --techbreadth:#f59e0b;
     --minor:#ec4899; --elective:#06b6d4; --ge:#64748b; --fun:#eab308; --special:#ef4444;
+    --shadow:0 6px 22px rgba(0,0,0,.45); --done:#22c55e;
+  }
+  [data-theme="light"]{
+    --bg:#f4f6fa; --panel:#ffffff; --panel2:#ffffff; --line:#dbe2ec;
+    --text:#16202e; --muted:#5c6a7d; --accent:#2774AE; --gold:#cf9700;
+    --shadow:0 6px 18px rgba(30,50,80,.10);
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
-  header{padding:18px 24px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(14,17,23,.92);backdrop-filter:blur(6px);z-index:50;}
-  h1{margin:0;font-size:20px;font-weight:700}
-  .sub{color:var(--muted);font-size:13px;margin-top:4px}
-  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
-  .chip{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:5px 11px;border-radius:999px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;user-select:none;transition:.15s}
-  .chip:hover{border-color:var(--accent)}
-  .chip.off{opacity:.35}
-  .dot{width:10px;height:10px;border-radius:50%}
-  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer}
+  html,body{margin:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--text);transition:background .25s,color .25s}
+
+  /* ---------- header ---------- */
+  header{padding:16px 22px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:60;
+         background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(8px)}
+  .hrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.2px}
+  h1 .gold{color:var(--gold)}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.45}
+  .spacer{margin-left:auto}
+  .ring{position:relative;width:46px;height:46px;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:6px 12px;
+       border-radius:8px;font-size:12px;cursor:pointer;transition:.15s}
   .btn:hover{border-color:var(--accent)}
-  .hint{color:var(--muted);font-size:12px;margin-left:auto}
-  /* Board */
-  #wrap{position:relative;overflow:auto;padding:18px 24px 40px}
-  #board{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:168px;gap:26px;min-width:max-content}
-  svg#wires{position:absolute;top:0;left:0;pointer-events:none;overflow:visible;z-index:1}
-  .col{display:flex;flex-direction:column;gap:12px;position:relative;z-index:2}
-  .colhead{position:sticky;top:0;text-align:center;padding:6px 4px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
-  .colhead .yr{font-size:11px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
-  .colhead .term{font-size:14px;font-weight:600}
-  .colhead .u{font-size:11px;color:var(--muted);margin-top:2px}
-  .node{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--ge);border-radius:9px;padding:8px 9px;cursor:pointer;transition:.15s;position:relative}
-  .node:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.4)}
-  .node .code{font-size:12.5px;font-weight:700}
-  .node .ttl{font-size:10.5px;color:var(--muted);line-height:1.25;margin-top:2px}
-  .node .un{position:absolute;top:7px;right:8px;font-size:10px;color:var(--muted)}
-  .node.dim{opacity:.18}
-  .node.sel{outline:2px solid var(--accent);outline-offset:1px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:11px}
+  .chip{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:5px 11px;border-radius:999px;
+        font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;user-select:none;transition:.15s}
+  .chip:hover{border-color:var(--accent)}
+  .chip.off{opacity:.32}
+  .chip.star-on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  input#search{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:6px 11px;
+               border-radius:8px;font-size:12.5px;width:200px}
+  input#search:focus{outline:none;border-color:var(--accent)}
+  .hint{color:var(--muted);font-size:11.5px}
+
+  /* ---------- dashboard ---------- */
+  #dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:14px 22px 4px}
+  .req{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+  .req .t{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;margin-bottom:6px}
+  .req .t span:last-child{color:var(--muted);font-weight:500}
+  .bar{height:6px;border-radius:99px;background:color-mix(in srgb, var(--line) 70%, transparent);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .35s}
+
+  /* ---------- board ---------- */
+  #wrap{position:relative;overflow:auto;padding:16px 22px 36px}
+  #board{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:172px;gap:24px;min-width:max-content}
+  svg#wires{position:absolute;top:16px;left:22px;pointer-events:none;overflow:visible;z-index:1}
+  .col{display:flex;flex-direction:column;gap:11px;position:relative;z-index:2}
+  .colhead{text-align:center;padding:7px 4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;border-top:3px solid var(--accent)}
+  .colhead.y0{border-top-color:#3b82f6}.colhead.y1{border-top-color:#10b981}
+  .colhead.y2{border-top-color:#f59e0b}.colhead.y3{border-top-color:#a855f7}
+  .colhead .yr{font-size:10px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+  .colhead .term{font-size:14px;font-weight:700}
+  .colhead .u{font-size:10.5px;color:var(--muted);margin-top:1px}
+  .colhead .u.hot{color:var(--special);font-weight:700}
+
+  .node{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--ge);
+        border-radius:10px;padding:8px 9px 9px;cursor:pointer;transition:transform .12s, box-shadow .12s, opacity .2s;
+        position:relative;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+  .node:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+  .node .code{font-size:12.5px;font-weight:700;padding-right:30px}
+  .node .ttl{font-size:10.5px;color:var(--muted);line-height:1.3;margin-top:2px}
+  .node .un{position:absolute;top:8px;right:9px;font-size:9.5px;color:var(--muted)}
+  .node .star{position:absolute;bottom:6px;right:8px;font-size:11px;filter:drop-shadow(0 0 3px rgba(255,209,0,.6))}
+  .node .tick{position:absolute;top:-7px;left:-7px;width:18px;height:18px;border-radius:50%;
+        border:1.5px solid var(--line);background:var(--panel);display:flex;align-items:center;justify-content:center;
+        font-size:11px;color:transparent;transition:.15s;z-index:3}
+  .node .tick:hover{border-color:var(--done)}
+  .node.done{opacity:.92}
+  .node.done .tick{background:var(--done);border-color:var(--done);color:#fff}
+  .node.done .code{text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:color-mix(in srgb, var(--text) 45%, transparent)}
+  .node.dim{opacity:.13}
+  .node.sel{outline:2.5px solid var(--accent);outline-offset:1px}
   .node.anc{outline:2px solid var(--special);outline-offset:1px}
   .node.desc{outline:2px solid var(--core);outline-offset:1px}
-  /* tooltip */
-  #tip{position:fixed;z-index:99;background:#0b0f16;border:1px solid var(--line);border-radius:8px;padding:9px 11px;max-width:260px;font-size:12px;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  .node.searchmiss{opacity:.13}
+
+  /* ---------- tooltip ---------- */
+  #tip{position:fixed;z-index:99;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+       padding:10px 12px;max-width:270px;font-size:12px;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:var(--shadow)}
   #tip b{color:var(--accent)}
-  #tip .row{color:var(--muted);margin-top:4px}
-  /* table */
-  .tablewrap{padding:8px 24px 60px}
-  .tabtools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-  input#search{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:7px 11px;border-radius:8px;font-size:13px;width:240px}
-  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  #tip .row{color:var(--muted);margin-top:4px;line-height:1.4}
+
+  /* ---------- table ---------- */
+  h2{padding:0 22px;font-size:15px;margin:22px 0 6px}
+  .tablewrap{padding:6px 22px 30px;overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:680px}
   th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
-  th{color:var(--muted);font-weight:600;cursor:pointer;position:sticky;top:0;background:var(--bg);user-select:none}
+  th{color:var(--muted);font-weight:600;cursor:pointer;user-select:none;white-space:nowrap}
   th:hover{color:var(--text)}
+  th .arr{font-size:9px}
   tr:hover td{background:var(--panel)}
-  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;color:#0b0f16;font-weight:700}
-  .legend-note{color:var(--muted);font-size:12px;padding:0 24px 30px;max-width:900px;line-height:1.5}
-  h2{padding:0 24px;font-size:15px;margin:26px 0 6px}
-  a{color:var(--accent)}
+  tr.done td{opacity:.55}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;color:#0b0f16;font-weight:700;white-space:nowrap}
+
+  /* ---------- footer ---------- */
+  .footnote{color:var(--muted);font-size:11.5px;padding:0 22px 34px;max-width:920px;line-height:1.55}
+  @media (max-width:640px){
+    h1{font-size:16px} input#search{width:140px}
+    #dash{grid-template-columns:repeat(2,1fr)}
+  }
 </style>
 </head>
 <body>
+
 <header>
-  <h1>🐻 UCLA Bioengineering — Interactive 4-Year Plan</h1>
-  <div class="sub">Click any course to light up its <span style="color:var(--special)">prerequisite chain</span> (what comes before) and <span style="color:var(--core)">what it unlocks</span> (what comes after). Arrows show progression across quarters.</div>
-  <div class="controls" id="filters"></div>
-  <div class="controls">
-    <button class="btn" id="reset">Reset highlight</button>
+  <div class="hrow">
+    <div>
+      <h1>🧬 UCLA Bioengineering <span class="gold">·</span> Interactive 4-Year Map</h1>
+      <div class="sub">Eashan · BE B.S. (Samueli, CEED) · Entrepreneurship minor · MAE tech breadth · ⭐ healthtech/wearables path<br>
+      Click a course → <span style="color:var(--special)">red = prerequisites</span>, <span style="color:var(--core)">green = what it unlocks</span>. Click the ○ on a card to mark it complete (saved in this browser).</div>
+    </div>
+    <span class="spacer"></span>
+    <div class="ring" title="Units completed">
+      <svg width="46" height="46" viewBox="0 0 46 46">
+        <circle cx="23" cy="23" r="19" fill="none" stroke="var(--line)" stroke-width="5"/>
+        <circle id="ringbar" cx="23" cy="23" r="19" fill="none" stroke="var(--gold)" stroke-width="5"
+                stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4"/>
+      </svg>
+      <div class="pct" id="ringpct">0%</div>
+    </div>
+    <button class="btn" id="themeBtn">☀️ Light</button>
+  </div>
+  <div class="toolbar" id="filters"></div>
+  <div class="toolbar">
+    <div class="chip" id="starChip">⭐ Healthtech path only</div>
+    <input id="search" placeholder="Search course or title…">
+    <button class="btn" id="reset">Clear highlight</button>
     <button class="btn" id="toggleWires">Hide arrows</button>
-    <span class="hint">Scroll horizontally to move through the quarters →</span>
+    <span class="hint spacer">Scroll sideways through the quarters →</span>
   </div>
 </header>
+
+<div id="dash"></div>
 
 <div id="wrap">
   <svg id="wires"></svg>
   <div id="board"></div>
 </div>
 
-<h2>📋 Course table (search, filter, sort)</h2>
+<h2>📋 Course table</h2>
 <div class="tablewrap">
-  <div class="tabtools">
-    <input id="search" placeholder="Search course or title…">
-    <span class="hint" id="count"></span>
-  </div>
   <table id="tbl">
     <thead><tr>
-      <th data-k="code">Course</th><th data-k="title">Title</th><th data-k="units">Units</th>
-      <th data-k="termOrder">Quarter</th><th data-k="cat">Category</th><th data-k="prereqText">Prerequisites</th>
+      <th data-k="done">✓</th><th data-k="code">Course</th><th data-k="title">Title</th><th data-k="units">Units</th>
+      <th data-k="term">Quarter</th><th data-k="cat">Category</th><th data-k="prereqText">Prerequisites</th>
     </tr></thead>
     <tbody></tbody>
   </table>
+  <div class="hint" id="count" style="margin-top:8px"></div>
 </div>
 
-<div class="legend-note">
-  ⚠️ Prerequisite arrows reflect UCLA's typical chains and are simplified for planning — confirm exact requisites with the Samueli OASA counselor and the official course catalog before enrolling. MAE technical-breadth courses also carry their own MAE prerequisites not shown here.
+<div class="footnote">
+  ⚠️ Prerequisite arrows reflect UCLA's typical chains and are simplified for planning. MAE technical-breadth
+  courses carry their own MAE prerequisites (statics/dynamics) not shown here. Two BE curriculum versions exist
+  (LS 7A/7C + 177A/B vs. LS 2/3/4 + 182A/B/C) — confirm which applies to your catalog year. Always verify with
+  the Samueli OASA counselor before enrolling.
 </div>
 
 <div id="tip"></div>
 
 <script>
-const CAT = {
-  special:{label:"CEED / required",color:getCss('--special')},
-  prep:{label:"Major prep (math/sci)",color:getCss('--prep')},
-  core:{label:"BE core",color:getCss('--core')},
-  capstone:{label:"Capstone",color:getCss('--capstone')},
-  techbreadth:{label:"MechE tech breadth",color:getCss('--techbreadth')},
-  minor:{label:"Entrepreneurship minor",color:getCss('--minor')},
-  elective:{label:"BE/EE elective",color:getCss('--elective')},
-  ge:{label:"GE elective",color:getCss('--ge')},
-  fun:{label:"Famous / fun",color:getCss('--fun')},
-};
-function getCss(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
-
-const TERMS = ["Y1 Fall","Y1 Winter","Y1 Spring","Y2 Fall","Y2 Winter","Y2 Spring",
-               "Y3 Fall","Y3 Winter","Y3 Spring","Y4 Fall","Y4 Winter","Y4 Spring"];
-const YEARLBL = ["Freshman","Freshman","Freshman","Sophomore","Sophomore","Sophomore",
-                 "Junior","Junior","Junior","Senior","Senior","Senior"];
-
-// id, code, title, units, term(0-11), cat, prereqs[]
-const C = [
-  // Y1 Fall
-  ["engr87","ENGR 87","CEED Freshman Seminar",2,0,"special",[]],
-  ["be10","BE 10","Intro to Bioengineering",2,0,"core",[]],
-  ["chem20a","CHEM 20A","Chemical Structure",4,0,"prep",[]],
-  ["math31a","MATH 31A","Differential & Integral Calculus",4,0,"prep",[]],
-  ["engr1co","ENGR 1CO","Engineering Design: Coffee ☕",2,0,"fun",[]],
-  // Y1 Winter
-  ["chem20b","CHEM 20B","Chemical Energetics & Change",4,1,"prep",["chem20a"]],
-  ["chem20l","CHEM 20L","General Chemistry Lab",3,1,"prep",["chem20a"]],
-  ["math31b","MATH 31B","Integration & Infinite Series",4,1,"prep",["math31a"]],
-  ["phys1a","PHYSICS 1A","Mechanics",5,1,"prep",["math31a"]],
-  // Y1 Spring
-  ["chem30a","CHEM 30A","Organic Chemistry I",4,2,"prep",["chem20b"]],
-  ["math32a","MATH 32A","Calculus of Several Variables",4,2,"prep",["math31b"]],
-  ["phys1b","PHYSICS 1B","Oscillations, Waves, E&M",5,2,"prep",["phys1a","math31b"]],
-  ["phys4al","PHYSICS 4AL","Mechanics Laboratory",2,2,"prep",["phys1a"]],
-  // Y2 Fall
-  ["be100","BE 100","Bioengineering Fundamentals",4,3,"core",["be10","chem20b","math32a","phys1a"]],
-  ["chem30b","CHEM 30B","Organic Chemistry II",4,3,"prep",["chem30a"]],
-  ["math32b","MATH 32B","Calculus of Several Variables",4,3,"prep",["math32a"]],
-  ["phys1c","PHYSICS 1C","Electrodynamics, Optics, Relativity",5,3,"prep",["phys1b"]],
-  // Y2 Winter
-  ["chem30al","CHEM 30AL","General Chemistry Lab II",4,4,"prep",["chem30a"]],
-  ["ls7a","LIFE SCI 7A","Cell & Molecular Biology",5,4,"prep",[]],
-  ["math33a","MATH 33A","Linear Algebra & Applications",4,4,"prep",["math32a"]],
-  ["ge1","HSSEAS GE","Humanities / Social GE",5,4,"ge",[]],
-  // Y2 Spring
-  ["be167l","BE 167L","Bioengineering Laboratory",4,5,"core",["be100"]],
-  ["cs31","CS 31","Intro to Computer Science I",4,5,"prep",["math31a"]],
-  ["ls7c","LIFE SCI 7C","Physiology & Human Biology",5,5,"prep",["ls7a"]],
-  ["math33b","MATH 33B","Differential Equations",4,5,"prep",["math32b"]],
-  // Y3 Fall
-  ["be120","BE 120","Biomedical Transducers (sensors)",4,6,"core",["be100","phys1c","math33b"]],
-  ["mgmt159","MGMT 159","Foundations of Business & Entrepreneurship",4,6,"minor",[]],
-  ["mae156a","MAE 156A","MAE Design (mechatronics)",4,6,"techbreadth",[]],
-  ["geent","HSSEAS GE","Entertainment-industry GE 🎬",5,6,"fun",[]],
-  // Y3 Winter
-  ["be122","BE 122","Intro to Medical Imaging",4,7,"core",["be100","math33b"]],
-  ["bec175","BE C175","Machine Learning in Bioengineering",4,7,"core",["math33a","cs31"]],
-  ["maec187l","MAE C187L","Nano & Micro Manufacturing (MEMS)",4,7,"techbreadth",[]],
-  ["mgmte1","MGMT elec 1","Anderson entrepreneurship elective",4,7,"minor",["mgmt159"]],
-  // Y3 Spring
-  ["be110","BE 110","Biotransport & Bioreaction",4,8,"core",["be100","math33b"]],
-  ["be176","BE 176","Principles of Biocompatibility",4,8,"core",["chem30b","ls7a"]],
-  ["mae162a","MAE 162A","Mechanisms & Dynamics of Machinery",4,8,"techbreadth",[]],
-  ["ee102","EE 102","Systems & Signals (wearables DSP)",4,8,"elective",["math33a","math33b"]],
-  // Y4 Fall
-  ["be177a","BE 177A","Capstone Design I",4,9,"capstone",["be120","be122","be110","be176"]],
-  ["engr181ew","ENGR 181EW","Engineering & Society (Ethics+Writing)",4,9,"core",[]],
-  ["mgmte2","MGMT elec 2","Anderson entrepreneurship elective",4,9,"minor",["mgmt159"]],
-  ["bec131","BE C131","Biomedical Signal Processing",4,9,"elective",["be120"]],
-  // Y4 Winter
-  ["be177b","BE 177B","Capstone Design II",4,10,"capstone",["be177a"]],
-  ["be180","BE 180","System Integration in Bio/Eng/Med",4,10,"core",["be100"]],
-  ["mgmte3","MGMT elec 3","Approved minor elective",4,10,"minor",["mgmt159"]],
-  ["bem153","BE M153","Neuroengineering",4,10,"elective",["be100"]],
-  // Y4 Spring
-  ["mgmt169","MGMT 169","Entrepreneurship Capstone (internship)",4,11,"minor",["mgmt159"]],
-  ["bec147","BE C147","Biomaterials",4,11,"elective",["be176"]],
-  ["becm145","BE CM145","Bioinstrumentation",4,11,"elective",["be120"]],
-  ["be199","BE 199","Undergraduate Research",4,11,"elective",[]],
+"use strict";
+/* ============ DATA — mirror of data/courses.json (source of truth) ============ */
+const TERMS=["Y1 Fall","Y1 Winter","Y1 Spring","Y2 Fall","Y2 Winter","Y2 Spring",
+             "Y3 Fall","Y3 Winter","Y3 Spring","Y4 Fall","Y4 Winter","Y4 Spring"];
+const YEARLBL=["Freshman","Freshman","Freshman","Sophomore","Sophomore","Sophomore",
+               "Junior","Junior","Junior","Senior","Senior","Senior"];
+const C=[
+ // Y1 Fall
+ {id:"engr87",  code:"ENGR 87",    title:"CEED Freshman Seminar",                    u:2,t:0, cat:"special",    pre:[]},
+ {id:"be10",    code:"BE 10",      title:"Intro to Bioengineering",                  u:2,t:0, cat:"core",       pre:[]},
+ {id:"chem20a", code:"CHEM 20A",   title:"Chemical Structure",                       u:4,t:0, cat:"prep",       pre:[]},
+ {id:"math31a", code:"MATH 31A",   title:"Differential & Integral Calculus",         u:4,t:0, cat:"prep",       pre:[]},
+ {id:"engr1co", code:"ENGR 1CO",   title:"Engineering Design: Coffee ☕",            u:2,t:0, cat:"fun",        pre:[]},
+ // Y1 Winter
+ {id:"chem20b", code:"CHEM 20B",   title:"Chemical Energetics & Change",             u:4,t:1, cat:"prep",       pre:["chem20a"]},
+ {id:"chem20l", code:"CHEM 20L",   title:"General Chemistry Lab",                    u:3,t:1, cat:"prep",       pre:["chem20a"]},
+ {id:"math31b", code:"MATH 31B",   title:"Integration & Infinite Series",            u:4,t:1, cat:"prep",       pre:["math31a"]},
+ {id:"phys1a",  code:"PHYSICS 1A", title:"Mechanics",                                u:5,t:1, cat:"prep",       pre:["math31a"]},
+ // Y1 Spring
+ {id:"chem30a", code:"CHEM 30A",   title:"Organic Chemistry I",                      u:4,t:2, cat:"prep",       pre:["chem20b"]},
+ {id:"math32a", code:"MATH 32A",   title:"Calculus of Several Variables",            u:4,t:2, cat:"prep",       pre:["math31b"]},
+ {id:"phys1b",  code:"PHYSICS 1B", title:"Oscillations, Waves, E&M",                 u:5,t:2, cat:"prep",       pre:["phys1a","math31b"]},
+ {id:"phys4al", code:"PHYSICS 4AL",title:"Mechanics Laboratory",                     u:2,t:2, cat:"prep",       pre:["phys1a"]},
+ // Y2 Fall
+ {id:"be100",   code:"BE 100",     title:"Bioengineering Fundamentals",              u:4,t:3, cat:"core",       pre:["be10","chem20b","math32a","phys1a"]},
+ {id:"chem30b", code:"CHEM 30B",   title:"Organic Chemistry II",                     u:4,t:3, cat:"prep",       pre:["chem30a"]},
+ {id:"math32b", code:"MATH 32B",   title:"Calculus of Several Variables",            u:4,t:3, cat:"prep",       pre:["math32a"]},
+ {id:"phys1c",  code:"PHYSICS 1C", title:"Electrodynamics, Optics, Relativity",      u:5,t:3, cat:"prep",       pre:["phys1b"]},
+ // Y2 Winter
+ {id:"chem30al",code:"CHEM 30AL",  title:"General Chemistry Lab II",                 u:4,t:4, cat:"prep",       pre:["chem30a"]},
+ {id:"ls7a",    code:"LIFE SCI 7A",title:"Cell & Molecular Biology",                 u:5,t:4, cat:"prep",       pre:[]},
+ {id:"math33a", code:"MATH 33A",   title:"Linear Algebra & Applications",            u:4,t:4, cat:"prep",       pre:["math32a"], star:true},
+ {id:"ge1",     code:"HSSEAS GE",  title:"Humanities / Social GE",                   u:5,t:4, cat:"ge",         pre:[]},
+ // Y2 Spring
+ {id:"be167l",  code:"BE 167L",    title:"Bioengineering Laboratory",                u:4,t:5, cat:"core",       pre:["be100"]},
+ {id:"cs31",    code:"CS 31",      title:"Intro to Computer Science I",              u:4,t:5, cat:"prep",       pre:["math31a"], star:true},
+ {id:"ls7c",    code:"LIFE SCI 7C",title:"Physiology & Human Biology",               u:5,t:5, cat:"prep",       pre:["ls7a"]},
+ {id:"math33b", code:"MATH 33B",   title:"Differential Equations",                   u:4,t:5, cat:"prep",       pre:["math32b"]},
+ // Y3 Fall
+ {id:"be120",   code:"BE 120",     title:"Biomedical Transducers (sensors)",         u:4,t:6, cat:"core",       pre:["be100","phys1c","math33b"], star:true},
+ {id:"mgmt159", code:"MGMT 159",   title:"Foundations of Business & Entrepreneurship",u:4,t:6,cat:"minor",      pre:[]},
+ {id:"mae156a", code:"MAE 156A",   title:"MAE Design (mechatronics)",                u:4,t:6, cat:"techbreadth",pre:[]},
+ {id:"geent",   code:"HSSEAS GE",  title:"Entertainment-industry GE 🎬",             u:5,t:6, cat:"fun",        pre:[]},
+ // Y3 Winter
+ {id:"be122",   code:"BE 122",     title:"Intro to Medical Imaging",                 u:4,t:7, cat:"core",       pre:["be100","math33b"]},
+ {id:"bec175",  code:"BE C175",    title:"Machine Learning in Bioengineering",       u:4,t:7, cat:"core",       pre:["math33a","cs31"], star:true},
+ {id:"maec187l",code:"MAE C187L",  title:"Nano & Micro Manufacturing (MEMS)",        u:4,t:7, cat:"techbreadth",pre:[]},
+ {id:"mgmte1",  code:"MGMT elec 1",title:"Anderson entrepreneurship elective",       u:4,t:7, cat:"minor",      pre:["mgmt159"]},
+ // Y3 Spring
+ {id:"be110",   code:"BE 110",     title:"Biotransport & Bioreaction",               u:4,t:8, cat:"core",       pre:["be100","math33b"]},
+ {id:"be176",   code:"BE 176",     title:"Principles of Biocompatibility",           u:4,t:8, cat:"core",       pre:["chem30b","ls7a"]},
+ {id:"mae162a", code:"MAE 162A",   title:"Mechanisms & Dynamics of Machinery",       u:4,t:8, cat:"techbreadth",pre:[]},
+ {id:"ee102",   code:"EE 102",     title:"Systems & Signals (wearables DSP)",        u:4,t:8, cat:"elective",   pre:["math33a","math33b"], star:true},
+ // Y4 Fall
+ {id:"be177a",  code:"BE 177A",    title:"Capstone Design I",                        u:4,t:9, cat:"capstone",   pre:["be120","be122","be110","be176"]},
+ {id:"engr181ew",code:"ENGR 181EW",title:"Engineering & Society (Ethics+Writing)",   u:4,t:9, cat:"core",       pre:[]},
+ {id:"mgmte2",  code:"MGMT elec 2",title:"Anderson entrepreneurship elective",       u:4,t:9, cat:"minor",      pre:["mgmt159"]},
+ {id:"bec131",  code:"BE C131",    title:"Biomedical Signal Processing",             u:4,t:9, cat:"elective",   pre:["be120"], star:true},
+ // Y4 Winter
+ {id:"be177b",  code:"BE 177B",    title:"Capstone Design II",                       u:4,t:10,cat:"capstone",   pre:["be177a"]},
+ {id:"be180",   code:"BE 180",     title:"System Integration in Bio/Eng/Med",        u:4,t:10,cat:"core",       pre:["be100"]},
+ {id:"mgmte3",  code:"MGMT elec 3",title:"Approved minor elective",                  u:4,t:10,cat:"minor",      pre:["mgmt159"]},
+ {id:"bem153",  code:"BE M153",    title:"Neuroengineering",                         u:4,t:10,cat:"elective",   pre:["be100"]},
+ // Y4 Spring
+ {id:"mgmt169", code:"MGMT 169",   title:"Entrepreneurship Capstone (internship)",   u:4,t:11,cat:"minor",      pre:["mgmt159"], star:true},
+ {id:"bec147",  code:"BE C147",    title:"Biomaterials",                             u:4,t:11,cat:"elective",   pre:["be176"]},
+ {id:"becm145", code:"BE CM145",   title:"Bioinstrumentation",                       u:4,t:11,cat:"elective",   pre:["be120"]},
+ {id:"be199",   code:"BE 199",     title:"Undergraduate Research",                   u:4,t:11,cat:"elective",   pre:[]},
 ];
 
-const nodes = C.map(a=>({id:a[0],code:a[1],title:a[2],units:a[3],term:a[4],cat:a[5],prereqs:a[6]}));
-const byId = Object.fromEntries(nodes.map(n=>[n.id,n]));
-nodes.forEach(n=>{n.children=[];n.termOrder=n.term;n.prereqText=n.prereqs.map(p=>byId[p]?byId[p].code:p).join(", ")||"—";});
-nodes.forEach(n=>n.prereqs.forEach(p=>{if(byId[p])byId[p].children.push(n.id);}));
+const CAT={
+  special:    {label:"CEED / required",        v:"--special"},
+  prep:       {label:"Major prep (math/sci)",  v:"--prep"},
+  core:       {label:"BE core",                v:"--core"},
+  capstone:   {label:"Capstone",               v:"--capstone"},
+  techbreadth:{label:"MechE tech breadth",     v:"--techbreadth"},
+  minor:      {label:"Entrepreneurship minor", v:"--minor"},
+  elective:   {label:"BE/EE elective",         v:"--elective"},
+  ge:         {label:"GE elective",            v:"--ge"},
+  fun:        {label:"Famous / fun",           v:"--fun"},
+};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const catColor=k=>css(CAT[k].v);
 
-const active = new Set(Object.keys(CAT));
-let selected=null, showWires=true;
+const byId={}; C.forEach(n=>{byId[n.id]=n; n.children=[];});
+C.forEach(n=>{
+  n.prereqText=n.pre.map(p=>byId[p]?byId[p].code:p).join(", ")||"—";
+  n.pre.forEach(p=>{ if(byId[p]) byId[p].children.push(n.id); });
+});
+const TOTAL_UNITS=C.reduce((s,n)=>s+n.u,0);
 
-/* ---------- build filter chips ---------- */
+/* ============ STATE ============ */
+const active=new Set(Object.keys(CAT));
+let selected=null, showWires=true, starOnly=false, query="";
+let done=new Set();
+try{ done=new Set(JSON.parse(localStorage.getItem("uclaPlanDone")||"[]")); }catch(e){}
+const saveDone=()=>{ try{ localStorage.setItem("uclaPlanDone",JSON.stringify([...done])); }catch(e){} };
+
+const visible=n=>active.has(n.cat)&&(!starOnly||n.star);
+const matches=n=>!query||n.code.toLowerCase().includes(query)||n.title.toLowerCase().includes(query);
+
+/* ============ FILTER CHIPS ============ */
 const filtersEl=document.getElementById("filters");
 Object.entries(CAT).forEach(([k,v])=>{
-  const c=document.createElement("div");c.className="chip";c.dataset.cat=k;
-  c.innerHTML=`<span class="dot" style="background:${v.color}"></span>${v.label}`;
-  c.onclick=()=>{c.classList.toggle("off");active.has(k)?active.delete(k):active.add(k);render();};
+  const c=document.createElement("div"); c.className="chip";
+  c.innerHTML=`<span class="dot" style="background:var(${v.v})"></span>${v.label}`;
+  c.onclick=()=>{ c.classList.toggle("off"); active.has(k)?active.delete(k):active.add(k); renderAll(); };
   filtersEl.appendChild(c);
 });
+document.getElementById("starChip").onclick=function(){
+  starOnly=!starOnly; this.classList.toggle("star-on",starOnly); renderAll();
+};
 
-/* ---------- build board ---------- */
+/* ============ DASHBOARD ============ */
+const REQS=[
+  {label:"Major prep",            cats:["prep"]},
+  {label:"BE core",               cats:["core"]},
+  {label:"Capstone 177A/B",       cats:["capstone"]},
+  {label:"MAE tech breadth",      cats:["techbreadth"]},
+  {label:"Entrepreneurship minor",cats:["minor"]},
+  {label:"Field electives (24u)", cats:["elective"], byUnits:true},
+  {label:"GE + fun",              cats:["ge","fun"]},
+];
+function renderDash(){
+  const dash=document.getElementById("dash");
+  dash.innerHTML=REQS.map(r=>{
+    const pool=C.filter(n=>r.cats.includes(n.cat));
+    const tot=r.byUnits?pool.reduce((s,n)=>s+n.u,0):pool.length;
+    const cur=r.byUnits?pool.filter(n=>done.has(n.id)).reduce((s,n)=>s+n.u,0)
+                       :pool.filter(n=>done.has(n.id)).length;
+    const pct=tot?Math.round(cur/tot*100):0;
+    const col=catColor(r.cats[0]);
+    return `<div class="req"><div class="t"><span>${r.label}</span><span>${cur}/${tot}${r.byUnits?"u":""}</span></div>
+      <div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>`;
+  }).join("");
+  const doneUnits=C.filter(n=>done.has(n.id)).reduce((s,n)=>s+n.u,0);
+  const pct=Math.round(doneUnits/TOTAL_UNITS*100);
+  const circ=2*Math.PI*19;
+  document.getElementById("ringbar").style.strokeDashoffset=circ*(1-doneUnits/TOTAL_UNITS);
+  document.getElementById("ringpct").textContent=pct+"%";
+}
+
+/* ============ BOARD ============ */
 const board=document.getElementById("board");
-function render(){
+function renderBoard(){
   board.innerHTML="";
   for(let t=0;t<12;t++){
-    const col=document.createElement("div");col.className="col";
-    const head=document.createElement("div");head.className="colhead";
-    const list=nodes.filter(n=>n.term===t && active.has(n.cat));
-    const u=list.reduce((s,n)=>s+n.units,0);
-    head.innerHTML=`<div class="yr">${YEARLBL[t]}</div><div class="term">${TERMS[t].split(" ")[1]}</div><div class="u">${u} units</div>`;
+    const col=document.createElement("div"); col.className="col";
+    const list=C.filter(n=>n.t===t&&visible(n));
+    const u=list.reduce((s,n)=>s+n.u,0);
+    const head=document.createElement("div"); head.className="colhead y"+Math.floor(t/3);
+    head.innerHTML=`<div class="yr">${YEARLBL[t]}</div><div class="term">${TERMS[t].split(" ")[1]}</div>
+                    <div class="u ${u>19?"hot":""}">${u} units${u>19?" ⚠":""}</div>`;
     col.appendChild(head);
     list.forEach(n=>{
-      const el=document.createElement("div");el.className="node";el.id="n-"+n.id;
-      el.style.borderLeftColor=CAT[n.cat].color;
-      el.innerHTML=`<span class="un">${n.units}u</span><div class="code">${n.code}</div><div class="ttl">${n.title}</div>`;
-      el.onclick=(e)=>{e.stopPropagation();select(n.id);};
-      el.onmouseenter=(e)=>showTip(e,n);el.onmousemove=moveTip;el.onmouseleave=hideTip;
+      const el=document.createElement("div");
+      el.className="node"+(done.has(n.id)?" done":""); el.id="n-"+n.id;
+      el.style.borderLeftColor=`var(${CAT[n.cat].v})`;
+      el.innerHTML=`<span class="tick" title="Mark complete">✓</span><span class="un">${n.u}u</span>
+        <div class="code">${n.code}</div><div class="ttl">${n.title}</div>${n.star?'<span class="star">⭐</span>':''}`;
+      el.querySelector(".tick").onclick=(e)=>{
+        e.stopPropagation();
+        done.has(n.id)?done.delete(n.id):done.add(n.id);
+        saveDone(); el.classList.toggle("done",done.has(n.id)); renderDash(); renderTable();
+      };
+      el.onclick=(e)=>{ e.stopPropagation(); select(n.id); };
+      el.onmouseenter=(e)=>showTip(e,n); el.onmousemove=moveTip; el.onmouseleave=hideTip;
       col.appendChild(el);
     });
     board.appendChild(col);
@@ -225,16 +350,17 @@ function render(){
   requestAnimationFrame(drawWires);
 }
 
-/* ---------- selection / highlight ---------- */
-function ancestors(id,acc=new Set()){byId[id].prereqs.forEach(p=>{if(byId[p]&&!acc.has(p)){acc.add(p);ancestors(p,acc);}});return acc;}
+/* ============ SELECTION ============ */
+function ancestors(id,acc=new Set()){byId[id].pre.forEach(p=>{if(byId[p]&&!acc.has(p)){acc.add(p);ancestors(p,acc);}});return acc;}
 function descendants(id,acc=new Set()){byId[id].children.forEach(c=>{if(!acc.has(c)){acc.add(c);descendants(c,acc);}});return acc;}
-function select(id){selected=(selected===id)?null:id;applyHighlight();drawWires();}
+function select(id){ selected=(selected===id)?null:id; applyHighlight(); drawWires(); }
 function applyHighlight(){
   const anc=selected?ancestors(selected):new Set();
   const desc=selected?descendants(selected):new Set();
-  nodes.forEach(n=>{
-    const el=document.getElementById("n-"+n.id);if(!el)return;
-    el.className="node";el.style.borderLeftColor=CAT[n.cat].color;
+  C.forEach(n=>{
+    const el=document.getElementById("n-"+n.id); if(!el)return;
+    el.classList.remove("dim","sel","anc","desc","searchmiss");
+    if(query&&!matches(n)){ el.classList.add("searchmiss"); return; }
     if(!selected)return;
     if(n.id===selected)el.classList.add("sel");
     else if(anc.has(n.id))el.classList.add("anc");
@@ -242,84 +368,116 @@ function applyHighlight(){
     else el.classList.add("dim");
   });
 }
-document.getElementById("reset").onclick=()=>{selected=null;applyHighlight();drawWires();};
-document.getElementById("wrap").onclick=()=>{if(selected){selected=null;applyHighlight();drawWires();}};
-document.getElementById("toggleWires").onclick=(e)=>{showWires=!showWires;e.target.textContent=showWires?"Hide arrows":"Show arrows";drawWires();};
+document.getElementById("reset").onclick=()=>{ selected=null; applyHighlight(); drawWires(); };
+document.getElementById("wrap").onclick=()=>{ if(selected){ selected=null; applyHighlight(); drawWires(); } };
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&selected){ selected=null; applyHighlight(); drawWires(); } });
+document.getElementById("toggleWires").onclick=function(){
+  showWires=!showWires; this.textContent=showWires?"Hide arrows":"Show arrows"; drawWires();
+};
 
-/* ---------- draw SVG connectors ---------- */
+/* ============ WIRES ============ */
 const svg=document.getElementById("wires");
 function drawWires(){
-  const wrap=document.getElementById("wrap");
   const W=board.scrollWidth,H=board.scrollHeight;
-  svg.setAttribute("width",W);svg.setAttribute("height",H);
-  svg.style.width=W+"px";svg.style.height=H+"px";
+  svg.setAttribute("width",W); svg.setAttribute("height",H);
   const anc=selected?ancestors(selected):null;
   const desc=selected?descendants(selected):null;
-  let defs=`<defs>
-    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#3a4456"/></marker>
-    <marker id="ahA" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="${getCss('--special')}"/></marker>
-    <marker id="ahD" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="${getCss('--core')}"/></marker>
+  const cSpecial=css("--special"), cCore=css("--core");
+  const base=document.documentElement.dataset.theme==="light"?"#b6c2d4":"#2c3444";
+  let out=`<defs>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="${base}"/></marker>
+    <marker id="ahA" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="${cSpecial}"/></marker>
+    <marker id="ahD" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="${cCore}"/></marker>
   </defs>`;
-  let paths="";
   if(showWires){
     const bRect=board.getBoundingClientRect();
-    nodes.forEach(n=>{
-      if(!active.has(n.cat))return;
-      const tgt=document.getElementById("n-"+n.id);if(!tgt)return;
-      n.prereqs.forEach(p=>{
-        const src=document.getElementById("n-"+p);if(!src||!byId[p]||!active.has(byId[p].cat))return;
-        const s=src.getBoundingClientRect(),tg=tgt.getBoundingClientRect();
-        const x1=s.right-bRect.left, y1=s.top-bRect.top+s.height/2;
-        const x2=tg.left-bRect.left, y2=tg.top-bRect.top+tg.height/2;
+    C.forEach(n=>{
+      if(!visible(n))return;
+      const tgt=document.getElementById("n-"+n.id); if(!tgt)return;
+      n.pre.forEach(p=>{
+        const pn=byId[p]; if(!pn||!visible(pn))return;
+        const src=document.getElementById("n-"+p); if(!src)return;
+        const s=src.getBoundingClientRect(), tg=tgt.getBoundingClientRect();
+        const x1=s.right-bRect.left,  y1=s.top-bRect.top+s.height/2;
+        const x2=tg.left-bRect.left,  y2=tg.top-bRect.top+tg.height/2;
         const dx=Math.max(40,(x2-x1)*0.45);
-        let stroke="#2c3444",w=1.4,mk="ah",op=.5;
+        let stroke=base,w=1.4,mk="ah",op=.5,dash="";
         if(selected){
-          const onAnc = (n.id===selected||anc.has(n.id)) && (p===selected||anc.has(p));
-          const onDesc = (n.id===selected||desc.has(n.id)) && (p===selected||desc.has(p));
-          if(onAnc){stroke=getCss('--special');w=2.4;mk="ahA";op=1;}
-          else if(onDesc){stroke=getCss('--core');w=2.4;mk="ahD";op=1;}
-          else{op=.08;}
+          const onAnc =(n.id===selected||anc.has(n.id))&&(p===selected||anc.has(p));
+          const onDesc=(n.id===selected||desc.has(n.id))&&(p===selected||desc.has(p));
+          if(onAnc){stroke=cSpecial;w=2.4;mk="ahA";op=1;dash='stroke-dasharray="7 5"';}
+          else if(onDesc){stroke=cCore;w=2.4;mk="ahD";op=1;dash='stroke-dasharray="7 5"';}
+          else op=.07;
         }
-        paths+=`<path d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}" fill="none" stroke="${stroke}" stroke-width="${w}" opacity="${op}" marker-end="url(#${mk})"/>`;
+        out+=`<path d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}" fill="none" stroke="${stroke}" stroke-width="${w}" opacity="${op}" ${dash} marker-end="url(#${mk})"/>`;
       });
     });
   }
-  svg.innerHTML=defs+paths;
+  svg.innerHTML=out;
 }
 window.addEventListener("resize",()=>requestAnimationFrame(drawWires));
-document.getElementById("wrap").addEventListener("scroll",()=>{},{passive:true});
 
-/* ---------- tooltip ---------- */
+/* ============ TOOLTIP ============ */
 const tip=document.getElementById("tip");
 function showTip(e,n){
   const unlocks=n.children.map(c=>byId[c].code).join(", ")||"—";
-  tip.innerHTML=`<b>${n.code}</b> — ${n.title}<div class="row">${n.units} units · ${CAT[n.cat].label}</div>
+  tip.innerHTML=`<b>${n.code}</b> — ${n.title}${n.star?" ⭐":""}
+    <div class="row">${n.u} units · ${CAT[n.cat].label} · ${TERMS[n.t]}${done.has(n.id)?" · ✅ completed":""}</div>
     <div class="row">Needs: ${n.prereqText}</div><div class="row">Unlocks: ${unlocks}</div>`;
-  tip.style.opacity=1;moveTip(e);
+  tip.style.opacity=1; moveTip(e);
 }
-function moveTip(e){let x=e.clientX+14,y=e.clientY+14;if(x>innerWidth-280)x=e.clientX-274;tip.style.left=x+"px";tip.style.top=y+"px";}
-function hideTip(){tip.style.opacity=0;}
+function moveTip(e){ let x=e.clientX+14,y=e.clientY+14; if(x>innerWidth-290)x=e.clientX-284; if(y>innerHeight-130)y=e.clientY-120; tip.style.left=x+"px"; tip.style.top=y+"px"; }
+function hideTip(){ tip.style.opacity=0; }
 
-/* ---------- table ---------- */
+/* ============ TABLE ============ */
 const tbody=document.querySelector("#tbl tbody");
-let sortK="termOrder",sortDir=1;
+let sortK="t",sortDir=1;
+const sortVal=(n,k)=>k==="done"?(done.has(n.id)?1:0):k==="term"?n.t:n[k];
 function renderTable(){
-  const q=document.getElementById("search").value.toLowerCase();
-  let rows=nodes.filter(n=>active.has(n.cat) && (n.code.toLowerCase().includes(q)||n.title.toLowerCase().includes(q)));
-  rows.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(typeof x==="string"){x=x.toLowerCase();y=y.toLowerCase();}return x<y?-sortDir:x>y?sortDir:0;});
-  tbody.innerHTML=rows.map(n=>`<tr>
-    <td style="font-weight:700">${n.code}</td><td>${n.title}</td><td>${n.units}</td>
-    <td>${TERMS[n.term]}</td>
-    <td><span class="pill" style="background:${CAT[n.cat].color}">${CAT[n.cat].label}</span></td>
+  let rows=C.filter(n=>visible(n)&&matches(n));
+  rows=[...rows].sort((a,b)=>{
+    let x=sortVal(a,sortK),y=sortVal(b,sortK);
+    if(typeof x==="string"){x=x.toLowerCase();y=y.toLowerCase();}
+    return x<y?-sortDir:x>y?sortDir:0;
+  });
+  tbody.innerHTML=rows.map(n=>`<tr class="${done.has(n.id)?"done":""}">
+    <td>${done.has(n.id)?"✅":""}</td>
+    <td style="font-weight:700">${n.code}${n.star?" ⭐":""}</td><td>${n.title}</td><td>${n.u}</td>
+    <td>${TERMS[n.t]}</td>
+    <td><span class="pill" style="background:${catColor(n.cat)}">${CAT[n.cat].label}</span></td>
     <td style="color:var(--muted)">${n.prereqText}</td></tr>`).join("");
-  document.getElementById("count").textContent=rows.length+" courses · "+rows.reduce((s,n)=>s+n.units,0)+" units shown";
+  document.getElementById("count").textContent=
+    rows.length+" courses · "+rows.reduce((s,n)=>s+n.u,0)+" units shown · "+TOTAL_UNITS+" units in full plan";
 }
-document.querySelectorAll("#tbl th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortK===k)sortDir*=-1;else{sortK=k;sortDir=1;}renderTable();});
-document.getElementById("search").oninput=renderTable;
+document.querySelectorAll("#tbl th").forEach(th=>th.onclick=()=>{
+  const k=th.dataset.k;
+  if(sortK===k)sortDir*=-1; else {sortK=k;sortDir=1;}
+  document.querySelectorAll("#tbl th .arr").forEach(a=>a.remove());
+  th.insertAdjacentHTML("beforeend",`<span class="arr"> ${sortDir>0?"▲":"▼"}</span>`);
+  renderTable();
+});
 
-/* ---------- init ---------- */
-render();renderTable();
-setTimeout(drawWires,120);
+/* ============ SEARCH / THEME ============ */
+document.getElementById("search").oninput=function(){
+  query=this.value.trim().toLowerCase(); applyHighlight(); renderTable();
+};
+document.getElementById("themeBtn").onclick=function(){
+  const r=document.documentElement;
+  const light=r.dataset.theme!=="light";
+  r.dataset.theme=light?"light":"dark";
+  this.textContent=light?"🌙 Dark":"☀️ Light";
+  try{ localStorage.setItem("uclaPlanTheme",r.dataset.theme); }catch(e){}
+  renderTable(); drawWires();
+};
+try{
+  const t=localStorage.getItem("uclaPlanTheme");
+  if(t==="light"){ document.documentElement.dataset.theme="light"; document.getElementById("themeBtn").textContent="🌙 Dark"; }
+}catch(e){}
+
+/* ============ INIT ============ */
+function renderAll(){ renderDash(); renderBoard(); renderTable(); }
+renderAll();
+setTimeout(drawWires,150);
 </script>
 </body>
 </html>
